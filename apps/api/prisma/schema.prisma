@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  owner
+  admin
+  editor
+  operator
+  viewer
+}
+
+enum Plan {
+  free
+  pro
+  enterprise
+}
+
+enum FieldType {
+  string
+  number
+  integer
+  boolean
+  date
+  datetime
+  time
+  enum
+  object
+  array
+}
+
+enum FileFormat {
+  csv
+  json
+  xml
+  pdf
+}
+
+enum JobStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(free)
+  stripeCustomerId String?
+  stripeSubscriptionId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  documentTypes  DocumentType[]
+  mappingTemplates MappingTemplate[]
+  conversions    Conversion[]
+  apiKeys        ApiKey[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role     @default(viewer)
+  isActive     Boolean  @default(true)
+  tenantId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversions Conversion[]
+  apiKeys     ApiKey[]
+
+  @@index([tenantId])
+  @@index([email])
+}
+
+model DocumentType {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fields           SchemaField[]
+  mappingTemplates MappingTemplate[]
+
+  @@index([tenantId])
+}
+
+model SchemaField {
+  id             String    @id @default(cuid())
+  name           String
+  key            String
+  type           FieldType
+  required       Boolean   @default(false)
+  description    String?
+  enumValues     String[]
+  minLength      Int?
+  maxLength      Int?
+  minimum        Float?
+  maximum        Float?
+  pattern        String?
+  defaultValue   Json?
+  order          Int       @default(0)
+  documentTypeId String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  documentType   DocumentType   @relation(fields: [documentTypeId], references: [id], onDelete: Cascade)
+  targetMappings FieldMapping[]
+
+  @@index([documentTypeId])
+}
+
+model MappingTemplate {
+  id                  String     @id @default(cuid())
+  name                String
+  description         String?
+  sourceFormatHint    FileFormat?
+  targetDocumentTypeId String
+  tenantId            String
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  tenant             Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  targetDocumentType DocumentType @relation(fields: [targetDocumentTypeId], references: [id])
+  mappings           FieldMapping[]
+  conversions        Conversion[]
+
+  @@index([tenantId])
+}
+
+model FieldMapping {
+  id               String   @id @default(cuid())
+  sourceField      String
+  targetFieldId    String
+  targetFieldKey   String
+  expression       Json
+  order            Int      @default(0)
+  mappingTemplateId String
+
+  mappingTemplate MappingTemplate @relation(fields: [mappingTemplateId], references: [id], onDelete: Cascade)
+  targetField     SchemaField     @relation(fields: [targetFieldId], references: [id])
+
+  @@index([mappingTemplateId])
+}
+
+model Conversion {
+  id                String     @id @default(cuid())
+  tenantId          String
+  userId            String
+  mappingTemplateId String
+  inputFormat       FileFormat
+  outputFormat      FileFormat
+  status            JobStatus  @default(pending)
+  inputFileKey      String?
+  outputFileKey     String?
+  totalRecords      Int?
+  validRecords      Int?
+  invalidRecords    Int?
+  errorLog          Json?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user            User            @relation(fields: [userId], references: [id])
+  mappingTemplate MappingTemplate @relation(fields: [mappingTemplateId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  keyHash     String    @unique
+  keyPrefix   String
+  tenantId    String
+  createdById String
+  isActive    Boolean   @default(true)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy User   @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId])
+  @@index([keyHash])
+}
