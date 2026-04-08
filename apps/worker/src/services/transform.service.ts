@@ -60,8 +60,8 @@ export class TransformService {
     for (let i = 0; i < keys.length - 1; i++) {
       const key = keys[i];
       if (this.UNSAFE_KEYS.has(key)) return;
-      if (!(key in current) || typeof current[key] !== 'object') {
-        current[key] = {};
+      if (!Object.prototype.hasOwnProperty.call(current, key) || typeof current[key] !== 'object' || current[key] === null) {
+        current[key] = Object.create(null) as Record<string, unknown>;
       }
       current = current[key] as Record<string, unknown>;
     }
