@@ -52,7 +52,7 @@ export class TransformService {
     }, obj);
   }
 
-  private readonly UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  private readonly UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
 
   private setNestedValue(obj: Record<string, unknown>, path: string, value: unknown): void {
     const keys = path.split('.');

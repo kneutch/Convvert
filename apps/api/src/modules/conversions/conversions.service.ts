@@ -68,7 +68,7 @@ export class ConversionsService {
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
-    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+    const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
     const inputKey = `${Date.now()}-${safeName}`;
     fs.writeFileSync(path.join(uploadsDir, inputKey), file.buffer);
 
