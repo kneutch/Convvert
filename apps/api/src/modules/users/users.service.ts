@@ -51,7 +51,7 @@ export class UsersService {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('Email already registered');
 
-    const tempPassword = Math.random().toString(36).slice(-12);
+    const tempPassword = require("crypto").randomBytes(16).toString("hex");
     const passwordHash = await bcrypt.hash(tempPassword, 12);
 
     const user = await this.prisma.user.create({
